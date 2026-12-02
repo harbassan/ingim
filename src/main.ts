@@ -41,9 +41,9 @@ const switchBtn = document.getElementById("switch-button") as HTMLButtonElement;
 
 let convertMode = true;
 
-translateBtn.addEventListener('click', () => {
+translateBtn.addEventListener('click', async () => {
   const fn = convertMode ? convert : revert;
-  output.textContent = `${fn(input.value)}`;
+  output.textContent = `${await fn(input.value)}`;
   if (output.textContent && output.classList.contains("placeholder")) {
     output.classList.remove("placeholder");
   } else if (!output.textContent) {
