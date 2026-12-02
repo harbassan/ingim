@@ -12,7 +12,7 @@ interface Entry {
 
 type Homographs = Record<string, { pos: string[]; ingim: string }[]>;
 
-const html = await readFile("src/lex_rpx_1770_5ipa.html", "utf8");
+const html = await readFile("src/lex-rpx.html", "utf8");
 const entries = html.split("\n")
   .map(line => line.replace(/^<p>/, "").trim())
   .filter(line => line.includes(":"))
@@ -35,9 +35,9 @@ for (const [word, variants] of byWord) {
   if (homograph) homographs[word] = homograph;
 }
 
-await writeFile("src/ingim-dict.json", JSON.stringify(dict));
-await writeFile("src/ingim-homographs.json", JSON.stringify(homographs));
-await writeFile("src/ingim-inverse.json", JSON.stringify(buildInverse(entries)));
+await writeFile("src/dict/ingim-dict.json", JSON.stringify(dict));
+await writeFile("src/dict/ingim-homographs.json", JSON.stringify(homographs));
+await writeFile("src/dict/ingim-inverse.json", JSON.stringify(buildInverse(entries)));
 
 // maps each ingim spelling to the most frequent word that produces it
 function buildInverse(entries: Entry[]) {

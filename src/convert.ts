@@ -19,8 +19,8 @@ function lazy<T>(load: () => Promise<T>) {
 
 const getDicts = lazy(async () => {
   const [dict, homographs] = await Promise.all([
-    import("./ingim-dict.json"),
-    import("./ingim-homographs.json"),
+    import("./dict/ingim-dict.json"),
+    import("./dict/ingim-homographs.json"),
   ]);
   return {
     dict: dict.default as unknown as Dict,
@@ -29,7 +29,7 @@ const getDicts = lazy(async () => {
 });
 
 const getInverseDict = lazy(async () => {
-  const inverse = await import("./ingim-inverse.json");
+  const inverse = await import("./dict/ingim-inverse.json");
   return inverse.default as unknown as Dict;
 });
 
