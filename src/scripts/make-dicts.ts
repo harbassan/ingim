@@ -1,25 +1,15 @@
-import { readFile, writeFile } from "node:fs/promises";
-import ingimData from "./ingim.json" with { type: "json" };
+// INFO: script for generating dictionary files for use in translator
 
-const ingim = ingimData as unknown as Record<string, string>;
-
-interface Entry {
-  word: string;
-  pos: string[];
-  ingim: string;
-  frequency: number;
-}
+import { writeFile } from "node:fs/promises";
+import { applyExclusions, loadEntries, loadExclusions, type LexEntry } from "./shared.ts";
 
 type Homographs = Record<string, { pos: string[]; ingim: string }[]>;
 
-const html = await readFile("src/lex-rpx.html", "utf8");
-const entries = html.split("\n")
-  .map(line => line.replace(/^<p>/, "").trim())
-  .filter(line => line.includes(":"))
-  .map(parseEntry);
+const exclusions = await loadExclusions();
+const entries = applyExclusions(exclusions, await loadEntries());
 
 // one to many word mapping
-const byWord = new Map<string, Entry[]>();
+const byWord = new Map<string, LexEntry[]>();
 for (const entry of entries) {
   const variants = byWord.get(entry.word);
   if (variants) variants.push(entry);
@@ -40,7 +30,7 @@ await writeFile("src/dict/ingim-homographs.json", JSON.stringify(homographs));
 await writeFile("src/dict/ingim-inverse.json", JSON.stringify(buildInverse(entries)));
 
 // maps each ingim spelling to the most frequent word that produces it
-function buildInverse(entries: Entry[]) {
+function buildInverse(entries: LexEntry[]) {
   const best = new Map<string, { word: string; frequency: number }>();
   for (const { word, ingim, frequency } of entries) {
     const current = best.get(ingim);
@@ -49,7 +39,7 @@ function buildInverse(entries: Entry[]) {
   return Object.fromEntries([...best].map(([ingim, { word }]) => [ingim, word]));
 }
 
-function resolveHomograph(variants: Entry[]) {
+function resolveHomograph(variants: LexEntry[]) {
   // merge variants that convert to the same ingim spelling
   const merged = new Map<string, Set<string>>();
   for (const v of variants) {
@@ -70,42 +60,4 @@ function resolveHomograph(variants: Entry[]) {
 
   const fallback = variants[0].ingim;
   return resolved.some(v => v.ingim !== fallback) ? resolved : null;
-}
-
-function parseEntry(entry: string): Entry {
-  const parts = entry.split(":");
-  return {
-    word: sanitiseIpa(parts[0]),
-    pos: parts[2].split("/"),
-    ingim: ipaToIngim(sanitiseIpa(decodeIpa(parts[3]))),
-    frequency: Number(parts[5]) || 0,
-  };
-}
-
-// strip the <FONT> wrapper and decode numeric entities
-function decodeIpa(field: string) {
-  return field
-    .replace(/<[^>]*>/g, "")
-    .replace(/&#(\d+);?/g, (_, n) => String.fromCodePoint(Number(n))); // some lack the trailing ;
-}
-
-function ipaToIngim(text: string) {
-  const chars = [...text];
-  const result: string[] = [];
-  let i = 0;
-  while (i < chars.length) {
-    const two = chars[i] + (chars[i + 1] ?? '');
-    if (ingim[two] !== undefined) {
-      result.push(ingim[two]);
-      i += 2;
-    } else {
-      result.push(ingim[chars[i]] ?? chars[i]);
-      i++;
-    }
-  }
-  return result.join("");
-}
-
-function sanitiseIpa(word: string) {
-  return word?.replace(/\P{L}|[ˈ'ːˌ.]|‍/gu, "");
 }
